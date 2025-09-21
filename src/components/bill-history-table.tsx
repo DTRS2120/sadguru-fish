@@ -1,10 +1,10 @@
 'use client';
 
 import { format } from 'date-fns';
+import { jsPDF } from 'jspdf';
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -18,12 +18,88 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { Button } from './ui/button';
+import { Printer } from 'lucide-react';
 
 interface BillHistoryTableProps {
   bills: Bill[];
 }
 
 export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
+  const handlePrint = (bill: Bill) => {
+    const doc = new jsPDF();
+    const
+      head = [['Item', 'Quantity (kg)', 'Price/kg (₹)', 'Total (₹)']],
+      body = [];
+
+    // Header
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text('AquaBill', 105, 20, { align: 'center' });
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Invoice', 105, 28, { align: 'center' });
+    
+    doc.line(20, 35, 190, 35);
+
+    // Bill Details
+    doc.setFontSize(10);
+    doc.text(`Bill No: ${bill.billNumber}`, 20, 45);
+    doc.text(`Date: ${format(new Date(bill.date), 'PP')}`, 190, 45, { align: 'right' });
+    doc.text(`Phone: ${bill.hotelPhoneNumber}`, 20, 52);
+
+    doc.line(20, 60, 190, 60);
+
+    // Table
+    if (bill.items.basa.quantity > 0) {
+      body.push([
+        'Basa',
+        bill.items.basa.quantity.toFixed(2),
+        bill.items.basa.pricePerKg.toFixed(2),
+        bill.items.basa.total.toFixed(2),
+      ]);
+    }
+    if (bill.items.prawnsSmall.quantity > 0) {
+      body.push([
+        'Prawns (Small)',
+        bill.items.prawnsSmall.quantity.toFixed(2),
+        bill.items.prawnsSmall.pricePerKg.toFixed(2),
+        bill.items.prawnsSmall.total.toFixed(2),
+      ]);
+    }
+    if (bill.items.prawnsBig.quantity > 0) {
+      body.push([
+        'Prawns (Big)',
+        bill.items.prawnsBig.quantity.toFixed(2),
+        bill.items.prawnsBig.pricePerKg.toFixed(2),
+        bill.items.prawnsBig.total.toFixed(2),
+      ]);
+    }
+
+    doc.autoTable({
+      head: head,
+      body: body,
+      startY: 65,
+      theme: 'grid',
+      headStyles: { fillColor: [22, 163, 74] },
+    });
+
+    // Grand Total
+    const finalY = (doc as any).lastAutoTable.finalY;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('Grand Total:', 140, finalY + 10);
+    doc.text(`₹${bill.grandTotal.toFixed(2)}`, 190, finalY + 10, { align: 'right' });
+
+    // Footer
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'italic');
+    doc.text('Thank you for your business!', 105, 280, { align: 'center' });
+
+
+    doc.save(`bill-${bill.billNumber}.pdf`);
+  };
+
   if (bills.length === 0) {
     return (
       <div className="text-center text-muted-foreground py-16">
@@ -109,6 +185,16 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                   )}
                 </TableBody>
               </Table>
+              <div className="flex justify-end mt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePrint(bill)}
+                >
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print Bill
+                </Button>
+              </div>
             </div>
           </AccordionContent>
         </AccordionItem>
