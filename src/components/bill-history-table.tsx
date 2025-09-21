@@ -31,100 +31,109 @@ interface BillHistoryTableProps {
 export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
   const [series, setSeries] = useState('');
 
-  const generatePdfForBills = (billsToPrint: Bill[], filename: string) => {
+  const generateConsolidatedPdf = (
+    billsToPrint: Bill[],
+    filename: string
+  ) => {
     if (billsToPrint.length === 0) return;
 
     const doc = new jsPDF();
-    
-    billsToPrint.forEach((bill, index) => {
-      if (index > 0) {
-        doc.addPage();
-      }
+    const head = [
+      ['Date', 'Bill no.', 'Item Name', 'Quantity', 'Rate', 'Amount'],
+    ];
+    const body: any[][] = [];
+    let grandTotal = 0;
 
-      const head = [['Item', 'Quantity (kg)', 'Price/kg (₹)', 'Total (₹)']],
-        body = [];
+    // Header
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('Sadguru Fish Supplier', 105, 20, { align: 'center' });
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Uttamnagar, Achanak Chowk, Shriram Complex', 105, 28, { align: 'center' });
+    doc.text('Shop No.5, NDA Road, Pune-511023', 105, 34, { align: 'center' });
+    doc.setLineWidth(0.5);
+    doc.line(20, 40, 190, 40);
 
-      // Header
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(20);
-      doc.text('AquaBill', 105, 20, { align: 'center' });
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Invoice', 105, 28, { align: 'center' });
-      
-      doc.line(20, 35, 190, 35);
+    // Prepare table body
+    billsToPrint.forEach(bill => {
+      grandTotal += bill.grandTotal;
+      const items = [
+        { name: 'basa', data: bill.items.basa },
+        { name: 'prawns big', data: bill.items.prawnsBig },
+        { name: 'prawns small', data: bill.items.prawnsSmall },
+      ];
 
-      // Bill Details
-      doc.setFontSize(10);
-      doc.text(`Bill No: ${bill.billNumber}`, 20, 45);
-      doc.text(`Date: ${format(new Date(bill.date), 'PP')}`, 190, 45, { align: 'right' });
-      doc.text(`Phone: ${bill.hotelPhoneNumber}`, 20, 52);
-
-      doc.line(20, 60, 190, 60);
-
-      // Table
-      if (bill.items.basa.quantity > 0) {
-        body.push([
-          'Basa',
-          bill.items.basa.quantity.toFixed(2),
-          bill.items.basa.pricePerKg.toFixed(2),
-          bill.items.basa.total.toFixed(2),
-        ]);
-      }
-      if (bill.items.prawnsSmall.quantity > 0) {
-        body.push([
-          'Prawns (Small)',
-          bill.items.prawnsSmall.quantity.toFixed(2),
-          bill.items.prawnsSmall.pricePerKg.toFixed(2),
-          bill.items.prawnsSmall.total.toFixed(2),
-        ]);
-      }
-      if (bill.items.prawnsBig.quantity > 0) {
-        body.push([
-          'Prawns (Big)',
-          bill.items.prawnsBig.quantity.toFixed(2),
-          bill.items.prawnsBig.pricePerKg.toFixed(2),
-          bill.items.prawnsBig.total.toFixed(2),
-        ]);
-      }
-
-      doc.autoTable({
-        head: head,
-        body: body,
-        startY: 65,
-        theme: 'grid',
-        headStyles: { fillColor: [22, 163, 74] },
+      let isFirstItem = true;
+      items.forEach(item => {
+        if (item.data.quantity > 0) {
+          const row = [
+            isFirstItem ? format(new Date(bill.date), 'dd/MM/yyyy') : '',
+            isFirstItem ? bill.billNumber.replace('AB-00','').replace('AB-0','').replace('AB-','') : '',
+            item.name,
+            `${item.data.quantity.toFixed(2)} Kg`,
+            item.data.pricePerKg.toFixed(2),
+            item.data.total.toFixed(2),
+          ];
+          body.push(row);
+          isFirstItem = false;
+        }
       });
-
-      // Grand Total
-      const finalY = (doc as any).lastAutoTable.finalY;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text('Grand Total:', 140, finalY + 10);
-      doc.text(`₹${bill.grandTotal.toFixed(2)}`, 190, finalY + 10, { align: 'right' });
-
-      // Footer
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'italic');
-      doc.text('Thank you for your business!', 105, 280, { align: 'center' });
     });
+
+    doc.autoTable({
+      head: head,
+      body: body,
+      startY: 45,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [221, 221, 221],
+        textColor: [0, 0, 0],
+        fontStyle: 'bold',
+      },
+      styles: {
+        cellPadding: 2,
+        fontSize: 10,
+        valign: 'middle',
+        halign: 'center',
+      },
+      columnStyles: {
+        2: { halign: 'left' },
+        3: { halign: 'right' },
+        4: { halign: 'right' },
+        5: { halign: 'right' },
+      },
+      didParseCell: function (data) {
+        if (data.row.index > 0) {
+          const prevRow = body[data.row.index -1];
+          // Merge date and bill no if they are the same as previous row
+          if (data.cell.raw === '' && (data.column.index === 0 || data.column.index === 1)) {
+              data.cell.text = ''; // Keep it empty for rowspan effect
+          }
+        }
+      },
+    });
+
+    // Grand Total
+    const finalY = (doc as any).lastAutoTable.finalY;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('Grand Total:', 140, finalY + 15);
+    doc.text(`₹${grandTotal.toFixed(2)}`, 190, finalY + 15, { align: 'right' });
+
 
     doc.save(filename);
   };
 
-  const handlePrintSingle = (bill: Bill) => {
-    generatePdfForBills([bill], `bill-${bill.billNumber}.pdf`);
-  };
-
   const handlePrintAll = () => {
-    generatePdfForBills(bills.slice().reverse(), 'all-bills.pdf');
+    generateConsolidatedPdf(bills.slice().reverse(), 'monthly-bill.pdf');
   };
 
   const handlePrintSeries = () => {
     const filteredBills = bills.filter(bill =>
-      bill.billNumber.toLowerCase().startsWith(series.toLowerCase())
+      bill.hotelPhoneNumber.toLowerCase().includes(series.toLowerCase())
     );
-    generatePdfForBills(filteredBills.slice().reverse(), `bills-series-${series}.pdf`);
+    generateConsolidatedPdf(filteredBills.slice().reverse(), `monthly-bill-${series}.pdf`);
   };
 
   if (bills.length === 0) {
@@ -141,19 +150,19 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
       <div className="flex flex-col md:flex-row gap-4 mb-6">
         <div className="flex-grow flex items-center gap-2">
           <Input
-            placeholder="Enter bill series (e.g., AB-00)"
+            placeholder="Filter by Phone Number"
             value={series}
             onChange={e => setSeries(e.target.value)}
             className="max-w-xs"
           />
           <Button onClick={handlePrintSeries} disabled={!series}>
             <Download className="mr-2 h-4 w-4" />
-            Print Series
+            Print Filtered
           </Button>
         </div>
         <Button onClick={handlePrintAll}>
           <Download className="mr-2 h-4 w-4" />
-          Print All Bills
+          Print Monthly Bill
         </Button>
       </div>
       <Accordion type="single" collapsible className="w-full">
@@ -232,14 +241,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                   </TableBody>
                 </Table>
                 <div className="flex justify-end mt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePrintSingle(bill)}
-                  >
-                    <Printer className="mr-2 h-4 w-4" />
-                    Print Bill
-                  </Button>
+                  {/* Print single bill functionality can be added back if needed */}
                 </div>
               </div>
             </AccordionContent>
