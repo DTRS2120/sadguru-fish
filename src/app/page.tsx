@@ -2,18 +2,14 @@
 
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import PricingOptimizer from '@/components/pricing-optimizer';
 import DailyBillForm from '@/components/daily-bill-form';
 import BillHistoryTable from '@/components/bill-history-table';
 import type { Bill } from '@/lib/types';
-import type { SuggestOptimalPricingOutput } from '@/ai/flows/suggest-optimal-pricing';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function Home() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [nextBillNumber, setNextBillNumber] = useState(1);
-  const [suggestedPrices, setSuggestedPrices] =
-    useState<SuggestOptimalPricingOutput | null>(null);
 
   const addBill = (
     newBillData: Omit<Bill, 'id' | 'billNumber' | 'date' | 'grandTotal'>
@@ -41,17 +37,11 @@ export default function Home() {
         <TabsTrigger value="history">Bill History</TabsTrigger>
       </TabsList>
       <TabsContent value="dashboard">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 mt-6">
-          <div className="lg:col-span-3">
-            <DailyBillForm
-              addBill={addBill}
-              nextBillNumber={nextBillNumber}
-              suggestedPrices={suggestedPrices}
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <PricingOptimizer onPricesSuggested={setSuggestedPrices} />
-          </div>
+        <div className="grid grid-cols-1 mt-6">
+          <DailyBillForm
+            addBill={addBill}
+            nextBillNumber={nextBillNumber}
+          />
         </div>
       </TabsContent>
       <TabsContent value="history">

@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FilePlus2, Send, Fish, Anchor, Sparkles } from 'lucide-react';
+import { FilePlus2, Send, Fish, Anchor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -25,7 +24,6 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { DailyBillSchema, type DailyBillInput } from '@/app/lib/schemas';
 import type { Bill } from '@/app/lib/types';
-import type { SuggestOptimalPricingOutput } from '@/ai/flows/suggest-optimal-pricing';
 import { useToast } from '@/hooks/use-toast';
 
 interface DailyBillFormProps {
@@ -33,13 +31,11 @@ interface DailyBillFormProps {
     bill: Omit<Bill, 'id' | 'billNumber' | 'date' | 'grandTotal'>
   ) => void;
   nextBillNumber: number;
-  suggestedPrices: SuggestOptimalPricingOutput | null;
 }
 
 export default function DailyBillForm({
   addBill,
   nextBillNumber,
-  suggestedPrices,
 }: DailyBillFormProps) {
   const { toast } = useToast();
 
@@ -50,9 +46,9 @@ export default function DailyBillForm({
       basaQuantity: 0,
       basaPrice: 250,
       prawnsSmallQuantity: 0,
-      prawnsSmallPrice: 400,
+      prawnsSmallPrice: 530,
       prawnsBigQuantity: 0,
-      prawnsBigPrice: 600,
+      prawnsBigPrice: 580,
     },
   });
 
@@ -94,18 +90,6 @@ export default function DailyBillForm({
     form.reset();
   }
 
-  const applySuggestedPrices = () => {
-    if (suggestedPrices) {
-      form.setValue('basaPrice', suggestedPrices.suggestedPriceBasa, { shouldValidate: true });
-      form.setValue('prawnsSmallPrice', suggestedPrices.suggestedPricePrawnsSmall, { shouldValidate: true });
-      form.setValue('prawnsBigPrice', suggestedPrices.suggestedPricePrawnsBig, { shouldValidate: true });
-      toast({
-        title: 'Prices Applied',
-        description: 'AI-suggested prices have been applied to the form.',
-      });
-    }
-  };
-
   return (
     <Card>
       <CardHeader>
@@ -138,12 +122,6 @@ export default function DailyBillForm({
               )}
             />
             
-            {suggestedPrices && (
-                <Button type="button" variant="outline" size="sm" onClick={applySuggestedPrices} className="w-full">
-                    <Sparkles className="mr-2 h-4 w-4" /> Apply AI Suggested Prices
-                </Button>
-            )}
-
             <Separator />
             
             {/* Items */}
