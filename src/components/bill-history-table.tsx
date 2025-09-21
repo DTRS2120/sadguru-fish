@@ -164,7 +164,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
   return (
     <div>
       <div className="flex flex-col md:flex-row justify-end gap-4 mb-6">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
               <Button
@@ -201,13 +201,13 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
               />
             </PopoverContent>
           </Popover>
-          <Button onClick={handlePrintByDate} disabled={!date?.from || !date?.to}>
+          <Button onClick={handlePrintByDate} disabled={!date?.from || !date?.to} className="w-full sm:w-auto">
             <Download className="mr-2 h-4 w-4" />
             Print by Date
           </Button>
         </div>
 
-        <Button onClick={handlePrintAll}>
+        <Button onClick={handlePrintAll} className="w-full md:w-auto">
           <Download className="mr-2 h-4 w-4" />
           Print Monthly Bill
         </Button>
