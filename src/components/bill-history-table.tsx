@@ -2,6 +2,7 @@
 
 import { format } from 'date-fns';
 import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
 import {
   Table,
   TableBody,
@@ -179,7 +180,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                         {bill.items.prawnsBig.pricePerKg.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right">
-                        {bill.items.prawnsBig.total.toFixed(2)}
+                        {bill.items.prawsBig.total.toFixed(2)}
                       </TableCell>
                     </TableRow>
                   )}
