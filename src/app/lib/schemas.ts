@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const BillItemSchema = z.object({
   name: z.string().min(1, 'Item name is required'),
-  quantity: z.coerce.number().min(0.001, 'Quantity must be greater than 0'),
+  quantity: z.coerce.number().min(0, 'Quantity must be a positive number'),
   price: z.coerce.number().min(0, 'Price must be a positive number'),
 });
 
