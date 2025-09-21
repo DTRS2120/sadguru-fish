@@ -6,24 +6,31 @@ import DailyBillForm from '@/components/daily-bill-form';
 import BillHistoryTable from '@/components/bill-history-table';
 import type { Bill } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
+import type { DailyBillInput } from './lib/schemas';
 
 export default function Home() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [nextBillNumber, setNextBillNumber] = useState(1);
 
-  const addBill = (
-    newBillData: Omit<Bill, 'id' | 'billNumber' | 'date' | 'grandTotal'>
-  ) => {
-    const grandTotal =
-      newBillData.items.basa.total +
-      newBillData.items.prawnsSmall.total +
-      newBillData.items.prawnsBig.total;
+  const addBill = (newBillData: DailyBillInput) => {
+    const itemsWithTotal = newBillData.items.map(item => ({
+      name: item.name,
+      quantity: item.quantity,
+      pricePerKg: item.price,
+      total: item.quantity * item.price,
+    }));
+
+    const grandTotal = itemsWithTotal.reduce(
+      (sum, item) => sum + item.total,
+      0
+    );
 
     const newBill: Bill = {
       id: Date.now(),
       billNumber: `AB-${String(nextBillNumber).padStart(4, '0')}`,
       date: new Date().toISOString(),
-      ...newBillData,
+      hotelPhoneNumber: newBillData.hotelPhoneNumber,
+      items: itemsWithTotal,
       grandTotal,
     };
     setBills(prevBills => [newBill, ...prevBills]);

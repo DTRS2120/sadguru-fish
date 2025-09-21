@@ -1,8 +1,8 @@
 'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FilePlus2, Send, Fish, Anchor } from 'lucide-react';
+import { FilePlus2, Send, PlusCircle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,13 +23,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { DailyBillSchema, type DailyBillInput } from '@/app/lib/schemas';
-import type { Bill } from '@/app/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
 interface DailyBillFormProps {
-  addBill: (
-    bill: Omit<Bill, 'id' | 'billNumber' | 'date' | 'grandTotal'>
-  ) => void;
+  addBill: (bill: DailyBillInput) => void;
   nextBillNumber: number;
 }
 
@@ -43,52 +40,56 @@ export default function DailyBillForm({
     resolver: zodResolver(DailyBillSchema),
     defaultValues: {
       hotelPhoneNumber: '',
-      basaQuantity: undefined,
-      basaPrice: 250,
-      prawnsSmallQuantity: undefined,
-      prawnsSmallPrice: 530,
-      prawnsBigQuantity: undefined,
-      prawnsBigPrice: 580,
+      items: [
+        { name: 'Basa', quantity: undefined, price: 250 },
+        { name: 'Prawns (Small)', quantity: undefined, price: 530 },
+        { name: 'Prawns (Big)', quantity: undefined, price: 580 },
+      ],
     },
   });
 
-  const watchFields = useWatch({ control: form.control });
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'items',
+  });
 
-  const basaTotal = (watchFields.basaQuantity || 0) * (watchFields.basaPrice || 0);
-  const prawnsSmallTotal =
-    (watchFields.prawnsSmallQuantity || 0) * (watchFields.prawnsSmallPrice || 0);
-  const prawnsBigTotal =
-    (watchFields.prawnsBigQuantity || 0) * (watchFields.prawnsBigPrice || 0);
-  const grandTotal = basaTotal + prawnsSmallTotal + prawnsBigTotal;
+  const watchItems = useWatch({
+    control: form.control,
+    name: 'items',
+  });
+
+  const grandTotal =
+    watchItems?.reduce(
+      (total, item) => total + (item.quantity || 0) * (item.price || 0),
+      0
+    ) || 0;
 
   function onSubmit(values: DailyBillInput) {
-    const billData = {
-      hotelPhoneNumber: values.hotelPhoneNumber,
-      items: {
-        basa: {
-          quantity: values.basaQuantity,
-          pricePerKg: values.basaPrice,
-          total: values.basaQuantity * values.basaPrice,
-        },
-        prawnsSmall: {
-          quantity: values.prawnsSmallQuantity,
-          pricePerKg: values.prawnsSmallPrice,
-          total: values.prawnsSmallQuantity * values.prawnsSmallPrice,
-        },
-        prawnsBig: {
-          quantity: values.prawnsBigQuantity,
-          pricePerKg: values.prawnsBigPrice,
-          total: values.prawnsBigQuantity * values.prawnsBigPrice,
-        },
-      },
+    // Filter out items with 0 quantity before submitting
+    const submittedValues = {
+      ...values,
+      items: values.items.filter(item => item.quantity && item.quantity > 0),
     };
-    addBill(billData);
+
+    if (submittedValues.items.length === 0) {
+      form.setError('items', { type: 'manual', message: 'Please add at least one item with a quantity.' });
+      return;
+    }
+
+    addBill(submittedValues);
     toast({
       title: 'Bill Generated',
-      description: `Bill AB-${String(nextBillNumber).padStart(4, '0')} created and sent via SMS.`,
+      description: `Bill AB-${String(nextBillNumber).padStart(
+        4,
+        '0'
+      )} created successfully.`,
     });
     form.reset();
   }
+  
+  const addNewItem = () => {
+    append({ name: '', quantity: undefined, price: undefined });
+  };
 
   return (
     <Card>
@@ -98,7 +99,7 @@ export default function DailyBillForm({
           <CardTitle className="font-headline">Generate Daily Bill</CardTitle>
         </div>
         <CardDescription>
-          Fill in the details to create and send a new bill. Bill No:{' '}
+          Fill in the details to create a new bill. Bill No:{' '}
           {`AB-${String(nextBillNumber).padStart(4, '0')}`}
         </CardDescription>
       </CardHeader>
@@ -112,46 +113,100 @@ export default function DailyBillForm({
                 <FormItem>
                   <FormLabel>Hotel Phone Number</FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="Enter number to send SMS"
-                      {...field}
-                    />
+                    <Input placeholder="Enter hotel phone number" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            
+
             <Separator />
-            
-            {/* Items */}
-            <div className="space-y-4">
-              <ItemRow
-                control={form.control}
-                name="Basa"
-                icon={<Fish className="w-5 h-5 text-primary" />}
-                quantityFieldName="basaQuantity"
-                priceFieldName="basaPrice"
-                total={basaTotal}
-              />
-              <ItemRow
-                control={form.control}
-                name="Prawns (Small)"
-                icon={<Anchor className="w-5 h-5 text-primary" />}
-                quantityFieldName="prawnsSmallQuantity"
-                priceFieldName="prawnsSmallPrice"
-                total={prawnsSmallTotal}
-              />
-              <ItemRow
-                control={form.control}
-                name="Prawns (Big)"
-                icon={<Anchor className="w-6 h-6 text-primary" />}
-                quantityFieldName="prawnsBigQuantity"
-                priceFieldName="prawnsBigPrice"
-                total={prawnsBigTotal}
-              />
+
+            <div className="grid grid-cols-12 gap-x-2 gap-y-1 text-sm font-medium text-muted-foreground">
+              <div className="col-span-12 md:col-span-4">Item Name</div>
+              <div className="col-span-6 md:col-span-3">Quantity (kg)</div>
+              <div className="col-span-6 md:col-span-3">Price/kg (₹)</div>
+              <div className="col-span-12 md:col-span-2 text-right">Total (₹)</div>
             </div>
-            
+
+            {fields.map((field, index) => {
+              const item = watchItems?.[index];
+              const total = (item?.quantity || 0) * (item?.price || 0);
+              return (
+                <div key={field.id} className="grid grid-cols-12 gap-x-2 gap-y-2 items-start">
+                  <div className="col-span-12 md:col-span-4">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.name`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input placeholder="e.g., Surmai" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="col-span-6 md:col-span-3">
+                     <FormField
+                      control={form.control}
+                      name={`items.${index}.quantity`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input type="number" placeholder="0.0" {...field} value={field.value ?? ''} />
+                          </FormControl>
+                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                   <div className="col-span-6 md:col-span-3">
+                     <FormField
+                      control={form.control}
+                      name={`items.${index}.price`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input type="number" placeholder="0.00" {...field} value={field.value ?? ''}/>
+                          </FormControl>
+                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="col-span-10 md:col-span-1 flex items-center justify-end font-medium pt-2">
+                    ₹{total.toFixed(2)}
+                  </div>
+                  <div className="col-span-2 md:col-span-1 flex justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => remove(index)}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+             {form.formState.errors.items?.message && (
+                <p className="text-sm font-medium text-destructive">{form.formState.errors.items.message}</p>
+             )}
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addNewItem}
+              className="w-full"
+            >
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add another Item
+            </Button>
+
             <Separator />
 
             <div className="flex justify-end items-center text-xl font-bold">
@@ -166,63 +221,11 @@ export default function DailyBillForm({
               disabled={grandTotal <= 0}
             >
               <Send className="mr-2 h-4 w-4" />
-              Generate & Send Bill
+              Generate Bill
             </Button>
           </CardFooter>
         </form>
       </Form>
     </Card>
-  );
-}
-
-// Helper component for item rows
-function ItemRow({
-  control, name, icon, quantityFieldName, priceFieldName, total
-}: {
-  control: any;
-  name: string;
-  icon: React.ReactNode;
-  quantityFieldName: keyof DailyBillInput;
-  priceFieldName: keyof DailyBillInput;
-  total: number;
-}) {
-  return (
-    <div className="grid grid-cols-12 gap-2 items-center">
-      <div className="col-span-12 md:col-span-4 flex items-center gap-2">
-        {icon}
-        <span className="font-medium">{name}</span>
-      </div>
-      <div className="col-span-6 md:col-span-2">
-        <FormField
-          control={control}
-          name={quantityFieldName}
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <Input type="number" placeholder="Qty (kg)" {...field} value={field.value ?? ''} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-      <div className="col-span-6 md:col-span-3">
-        <FormField
-          control={control}
-          name={priceFieldName}
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <Input type="number" placeholder="Price/kg" {...field} />
-              </FormControl>
-               <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-      <div className="col-span-12 md:col-span-3 text-right font-medium">
-        <span>₹{total.toFixed(2)}</span>
-      </div>
-    </div>
   );
 }

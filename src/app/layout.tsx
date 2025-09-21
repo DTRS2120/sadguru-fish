@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/header';
 
 export const metadata: Metadata = {
-  title: 'AquaBill',
+  title: 'Sadguru Fish',
   description: 'Billing and pricing optimization for your fish business.',
 };
 

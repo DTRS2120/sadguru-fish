@@ -1,4 +1,5 @@
 export interface BillItem {
+  name: string;
   quantity: number;
   pricePerKg: number;
   total: number;
@@ -9,11 +10,7 @@ export interface Bill {
   billNumber: string;
   date: string;
   hotelPhoneNumber: string;
-  items: {
-    basa: BillItem;
-    prawnsSmall: BillItem;
-    prawnsBig: BillItem;
-  };
+  items: BillItem[];
   grandTotal: number;
 }
 

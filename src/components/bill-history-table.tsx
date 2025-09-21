@@ -21,7 +21,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
-import { Printer, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { Input } from './ui/input';
 
 interface BillHistoryTableProps {
@@ -58,22 +58,17 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
     // Prepare table body
     billsToPrint.forEach(bill => {
       grandTotal += bill.grandTotal;
-      const items = [
-        { name: 'basa', data: bill.items.basa },
-        { name: 'prawns big', data: bill.items.prawnsBig },
-        { name: 'prawns small', data: bill.items.prawnsSmall },
-      ];
-
+      
       let isFirstItem = true;
-      items.forEach(item => {
-        if (item.data.quantity > 0) {
+      bill.items.forEach(item => {
+        if (item.quantity > 0) {
           const row = [
             isFirstItem ? format(new Date(bill.date), 'dd/MM/yyyy') : '',
             isFirstItem ? bill.billNumber.replace('AB-00','').replace('AB-0','').replace('AB-','') : '',
             item.name,
-            `${item.data.quantity.toFixed(2)} Kg`,
-            item.data.pricePerKg.toFixed(2),
-            item.data.total.toFixed(2),
+            `${item.quantity.toFixed(2)} Kg`,
+            item.pricePerKg.toFixed(2),
+            item.total.toFixed(2),
           ];
           body.push(row);
           isFirstItem = false;
@@ -196,48 +191,20 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {bill.items.basa.quantity > 0 && (
-                      <TableRow>
-                        <TableCell>Basa</TableCell>
+                    {bill.items.map((item, index) => item.quantity > 0 && (
+                      <TableRow key={index}>
+                        <TableCell>{item.name}</TableCell>
                         <TableCell className="text-right">
-                          {bill.items.basa.quantity}
+                          {item.quantity}
                         </TableCell>
                         <TableCell className="text-right">
-                          {bill.items.basa.pricePerKg.toFixed(2)}
+                          {item.pricePerKg.toFixed(2)}
                         </TableCell>
                         <TableCell className="text-right">
-                          {bill.items.basa.total.toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {bill.items.prawnsSmall.quantity > 0 && (
-                      <TableRow>
-                        <TableCell>Prawns (Small)</TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsSmall.quantity}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsSmall.pricePerKg.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsSmall.total.toFixed(2)}
+                          {item.total.toFixed(2)}
                         </TableCell>
                       </TableRow>
-                    )}
-                    {bill.items.prawnsBig.quantity > 0 && (
-                      <TableRow>
-                        <TableCell>Prawns (Big)</TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsBig.quantity}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsBig.pricePerKg.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {bill.items.prawnsBig.total.toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    )}
+                    ))}
                   </TableBody>
                 </Table>
                 <div className="flex justify-end mt-4">

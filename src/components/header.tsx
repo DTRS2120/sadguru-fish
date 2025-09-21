@@ -6,7 +6,7 @@ export default function Header() {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center gap-3">
           <Fish className="w-8 h-8" />
-          <h1 className="text-3xl font-headline tracking-wider">AquaBill</h1>
+          <h1 className="text-3xl font-headline tracking-wider">Sadguru Fish</h1>
         </div>
       </div>
     </header>
