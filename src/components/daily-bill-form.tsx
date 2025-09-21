@@ -77,7 +77,7 @@ export default function DailyBillForm({
     addBill(submittedValues);
     toast({
       title: 'Bill Generated',
-      description: `Bill AB-${String(nextBillNumber).padStart(
+      description: `Bill ${String(nextBillNumber).padStart(
         4,
         '0'
       )} created successfully.`,
@@ -104,7 +104,7 @@ export default function DailyBillForm({
         </div>
         <CardDescription>
           Fill in the details to create a new bill. Bill No:{' '}
-          {`AB-${String(nextBillNumber).padStart(4, '0')}`}
+          {`${String(nextBillNumber).padStart(4, '0')}`}
         </CardDescription>
       </CardHeader>
       <Form {...form}>

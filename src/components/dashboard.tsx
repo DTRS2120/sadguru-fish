@@ -27,7 +27,7 @@ export default function Dashboard() {
 
     const newBill: Bill = {
       id: Date.now(),
-      billNumber: `AB-${String(nextBillNumber).padStart(4, '0')}`,
+      billNumber: `${String(nextBillNumber).padStart(4, '0')}`,
       date: new Date().toISOString(),
       items: itemsWithTotal,
       grandTotal,

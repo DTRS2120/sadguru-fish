@@ -61,7 +61,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
         if (item.quantity > 0) {
           const row = [
             isFirstItem ? format(new Date(bill.date), 'dd/MM/yyyy') : '',
-            isFirstItem ? bill.billNumber.replace('AB-00','').replace('AB-0','').replace('AB-','') : '',
+            isFirstItem ? bill.billNumber : '',
             item.name,
             `${item.quantity.toFixed(2)} Kg`,
             item.pricePerKg.toFixed(2),
