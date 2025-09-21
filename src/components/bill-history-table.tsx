@@ -180,7 +180,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                         {bill.items.prawnsBig.pricePerKg.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right">
-                        {bill.items.prawsBig.total.toFixed(2)}
+                        {bill.items.prawnsBig.total.toFixed(2)}
                       </TableCell>
                     </TableRow>
                   )}
