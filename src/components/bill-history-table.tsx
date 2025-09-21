@@ -22,15 +22,12 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
 import { Download } from 'lucide-react';
-import { Input } from './ui/input';
 
 interface BillHistoryTableProps {
   bills: Bill[];
 }
 
 export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
-  const [series, setSeries] = useState('');
-
   const generateConsolidatedPdf = (
     billsToPrint: Bill[],
     filename: string
@@ -124,13 +121,6 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
     generateConsolidatedPdf(bills.slice().reverse(), 'monthly-bill.pdf');
   };
 
-  const handlePrintSeries = () => {
-    const filteredBills = bills.filter(bill =>
-      bill.hotelPhoneNumber.toLowerCase().includes(series.toLowerCase())
-    );
-    generateConsolidatedPdf(filteredBills.slice().reverse(), `monthly-bill-${series}.pdf`);
-  };
-
   if (bills.length === 0) {
     return (
       <div className="text-center text-muted-foreground py-16">
@@ -142,19 +132,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
 
   return (
     <div>
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <div className="flex-grow flex items-center gap-2">
-          <Input
-            placeholder="Filter by Phone Number"
-            value={series}
-            onChange={e => setSeries(e.target.value)}
-            className="max-w-xs"
-          />
-          <Button onClick={handlePrintSeries} disabled={!series}>
-            <Download className="mr-2 h-4 w-4" />
-            Print Filtered
-          </Button>
-        </div>
+      <div className="flex justify-end gap-4 mb-6">
         <Button onClick={handlePrintAll}>
           <Download className="mr-2 h-4 w-4" />
           Print Monthly Bill
@@ -167,10 +145,9 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
               <div className="flex justify-between items-center w-full pr-4">
                 <div className="flex items-center gap-4 text-left">
                   <Badge variant="outline">{bill.billNumber}</Badge>
-                  <span className="hidden md:inline text-muted-foreground">{bill.hotelPhoneNumber}</span>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="hidden md:inline text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     {format(new Date(bill.date), 'PP')}
                   </span>
                   <span className="font-bold text-base">

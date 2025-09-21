@@ -7,10 +7,6 @@ export const BillItemSchema = z.object({
 });
 
 export const DailyBillSchema = z.object({
-  hotelPhoneNumber: z
-    .string()
-    .min(1, 'Phone number is required')
-    .regex(/^\+?[0-9\s-]{7,20}$/, 'Enter a valid phone number'),
   items: z.array(BillItemSchema).min(1, 'At least one item is required'),
 });
 

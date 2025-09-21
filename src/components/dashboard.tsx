@@ -29,7 +29,6 @@ export default function Dashboard() {
       id: Date.now(),
       billNumber: `AB-${String(nextBillNumber).padStart(4, '0')}`,
       date: new Date().toISOString(),
-      hotelPhoneNumber: newBillData.hotelPhoneNumber,
       items: itemsWithTotal,
       grandTotal,
     };

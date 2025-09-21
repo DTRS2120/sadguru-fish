@@ -17,7 +17,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -39,7 +38,6 @@ export default function DailyBillForm({
   const form = useForm<DailyBillInput>({
     resolver: zodResolver(DailyBillSchema),
     defaultValues: {
-      hotelPhoneNumber: '',
       items: [
         { name: 'Basa', quantity: undefined, price: 250 },
         { name: 'Prawns (Small)', quantity: undefined, price: 530 },
@@ -84,7 +82,13 @@ export default function DailyBillForm({
         '0'
       )} created successfully.`,
     });
-    form.reset();
+    form.reset({
+        items: [
+            { name: 'Basa', quantity: undefined, price: 250 },
+            { name: 'Prawns (Small)', quantity: undefined, price: 530 },
+            { name: 'Prawns (Big)', quantity: undefined, price: 580 },
+        ]
+    });
   }
   
   const addNewItem = () => {
@@ -106,22 +110,6 @@ export default function DailyBillForm({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-6">
-            <FormField
-              control={form.control}
-              name="hotelPhoneNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Hotel Phone Number</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter hotel phone number" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Separator />
-
             <div className="grid grid-cols-12 gap-x-2 gap-y-1 text-sm font-medium text-muted-foreground">
               <div className="col-span-12 md:col-span-4">Item Name</div>
               <div className="col-span-6 md:col-span-3">Quantity (kg)</div>
@@ -155,7 +143,7 @@ export default function DailyBillForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input type="number" placeholder="0.0" {...field} value={field.value ?? ''} />
+                            <Input type="number" step="any" placeholder="0.0" {...field} value={field.value ?? ''} />
                           </FormControl>
                            <FormMessage />
                         </FormItem>
@@ -169,7 +157,7 @@ export default function DailyBillForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input type="number" placeholder="0.00" {...field} value={field.value ?? ''}/>
+                            <Input type="number" step="any" placeholder="0.00" {...field} value={field.value ?? ''}/>
                           </FormControl>
                            <FormMessage />
                         </FormItem>
@@ -218,7 +206,7 @@ export default function DailyBillForm({
             <Button
               type="submit"
               className="w-full"
-              disabled={grandTotal <= 0}
+              disabled={form.formState.isSubmitting || grandTotal <= 0}
             >
               <Send className="mr-2 h-4 w-4" />
               Generate Bill

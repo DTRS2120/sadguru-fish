@@ -9,7 +9,6 @@ export interface Bill {
   id: number;
   billNumber: string;
   date: string;
-  hotelPhoneNumber: string;
   items: BillItem[];
   grandTotal: number;
 }
