@@ -21,13 +21,23 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
-import { Download } from 'lucide-react';
+import { Download, Calendar as CalendarIcon } from 'lucide-react';
+import { DateRange } from 'react-day-picker';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 interface BillHistoryTableProps {
   bills: Bill[];
 }
 
 export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
+  const [date, setDate] = useState<DateRange | undefined>();
+
   const generateConsolidatedPdf = (
     billsToPrint: Bill[],
     filename: string
@@ -47,31 +57,36 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
     doc.text('Sadguru Fish Supplier', 105, 20, { align: 'center' });
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text('Uttamnagar, Achanak Chowk, Shriram Complex', 105, 28, { align: 'center' });
+    doc.text('Uttamnagar, Achanak Chowk, Shriram Complex', 105, 28, {
+      align: 'center',
+    });
     doc.text('Shop No.5, NDA Road, Pune-511023', 105, 34, { align: 'center' });
     doc.setLineWidth(0.5);
     doc.line(20, 40, 190, 40);
 
     // Prepare table body
-    billsToPrint.forEach(bill => {
-      grandTotal += bill.grandTotal;
-      
-      let isFirstItem = true;
-      bill.items.forEach(item => {
-        if (item.quantity > 0) {
-          const row = [
-            isFirstItem ? format(new Date(bill.date), 'dd/MM/yyyy') : '',
-            isFirstItem ? bill.billNumber : '',
-            item.name,
-            `${item.quantity.toFixed(2)} Kg`,
-            item.pricePerKg.toFixed(2),
-            item.total.toFixed(2),
-          ];
-          body.push(row);
-          isFirstItem = false;
-        }
+    billsToPrint
+      .slice()
+      .reverse()
+      .forEach(bill => {
+        grandTotal += bill.grandTotal;
+
+        let isFirstItem = true;
+        bill.items.forEach(item => {
+          if (item.quantity > 0) {
+            const row = [
+              isFirstItem ? format(new Date(bill.date), 'dd/MM/yyyy') : '',
+              isFirstItem ? bill.billNumber : '',
+              item.name,
+              `${item.quantity.toFixed(2)} Kg`,
+              item.pricePerKg.toFixed(2),
+              item.total.toFixed(2),
+            ];
+            body.push(row);
+            isFirstItem = false;
+          }
+        });
       });
-    });
 
     doc.autoTable({
       head: head,
@@ -95,15 +110,6 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
         4: { halign: 'right' },
         5: { halign: 'right' },
       },
-      didParseCell: function (data) {
-        if (data.row.index > 0) {
-          const prevRow = body[data.row.index -1];
-          // Merge date and bill no if they are the same as previous row
-          if (data.cell.raw === '' && (data.column.index === 0 || data.column.index === 1)) {
-              data.cell.text = ''; // Keep it empty for rowspan effect
-          }
-        }
-      },
     });
 
     // Grand Total
@@ -111,14 +117,39 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.text('Grand Total:', 140, finalY + 15);
-    doc.text(`₹${grandTotal.toFixed(2)}`, 190, finalY + 15, { align: 'right' });
-
+    doc.text(`₹${grandTotal.toFixed(2)}`, 190, finalY + 15, {
+      align: 'right',
+    });
 
     doc.save(filename);
   };
 
   const handlePrintAll = () => {
-    generateConsolidatedPdf(bills.slice().reverse(), 'monthly-bill.pdf');
+    generateConsolidatedPdf(bills, 'monthly-bill.pdf');
+  };
+
+  const handlePrintByDate = () => {
+    if (!date?.from || !date?.to) {
+      alert('Please select a start and end date.');
+      return;
+    }
+
+    const filteredBills = bills.filter(bill => {
+      const billDate = new Date(bill.date);
+      // Set hours to 0 to compare dates only
+      billDate.setHours(0, 0, 0, 0);
+      const fromDate = new Date(date.from!);
+      fromDate.setHours(0, 0, 0, 0);
+      const toDate = new Date(date.to!);
+      toDate.setHours(0, 0, 0, 0);
+
+      return billDate >= fromDate && billDate <= toDate;
+    });
+    
+    const from = format(date.from, 'yyyy-MM-dd');
+    const to = format(date.to, 'yyyy-MM-dd');
+
+    generateConsolidatedPdf(filteredBills, `bills-${from}-to-${to}.pdf`);
   };
 
   if (bills.length === 0) {
@@ -132,7 +163,50 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
 
   return (
     <div>
-      <div className="flex justify-end gap-4 mb-6">
+      <div className="flex flex-col md:flex-row justify-end gap-4 mb-6">
+        <div className="flex items-center gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                id="date"
+                variant={'outline'}
+                className={cn(
+                  'w-full md:w-[300px] justify-start text-left font-normal',
+                  !date && 'text-muted-foreground'
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date?.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, 'LLL dd, y')} -{' '}
+                      {format(date.to, 'LLL dd, y')}
+                    </>
+                  ) : (
+                    format(date.from, 'LLL dd, y')
+                  )
+                ) : (
+                  <span>Pick a date range</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+          <Button onClick={handlePrintByDate} disabled={!date?.from || !date?.to}>
+            <Download className="mr-2 h-4 w-4" />
+            Print by Date
+          </Button>
+        </div>
+
         <Button onClick={handlePrintAll}>
           <Download className="mr-2 h-4 w-4" />
           Print Monthly Bill
@@ -168,20 +242,23 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {bill.items.map((item, index) => item.quantity > 0 && (
-                      <TableRow key={index}>
-                        <TableCell>{item.name}</TableCell>
-                        <TableCell className="text-right">
-                          {item.quantity}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {item.pricePerKg.toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {item.total.toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {bill.items.map(
+                      (item, index) =>
+                        item.quantity > 0 && (
+                          <TableRow key={index}>
+                            <TableCell>{item.name}</TableCell>
+                            <TableCell className="text-right">
+                              {item.quantity}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {item.pricePerKg.toFixed(2)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {item.total.toFixed(2)}
+                            </TableCell>
+                          </TableRow>
+                        )
+                    )}
                   </TableBody>
                 </Table>
                 <div className="flex justify-end mt-4">
