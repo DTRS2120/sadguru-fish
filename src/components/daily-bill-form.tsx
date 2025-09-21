@@ -43,11 +43,11 @@ export default function DailyBillForm({
     resolver: zodResolver(DailyBillSchema),
     defaultValues: {
       hotelPhoneNumber: '',
-      basaQuantity: 0,
+      basaQuantity: undefined,
       basaPrice: 250,
-      prawnsSmallQuantity: 0,
+      prawnsSmallQuantity: undefined,
       prawnsSmallPrice: 530,
-      prawnsBigQuantity: 0,
+      prawnsBigQuantity: undefined,
       prawnsBigPrice: 580,
     },
   });
@@ -199,7 +199,7 @@ function ItemRow({
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <Input type="number" placeholder="Qty (kg)" {...field} />
+                <Input type="number" placeholder="Qty (kg)" {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
