@@ -143,7 +143,17 @@ export default function BillHistoryTable({
       align: 'right',
     });
 
-    doc.save(filename);
+    // Use a blob to trigger download, which is more reliable on mobile
+    const pdfBlob = doc.output('blob');
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(blobUrl);
   };
 
   const handlePrintAll = () => {
