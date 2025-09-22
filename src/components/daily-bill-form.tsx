@@ -1,8 +1,9 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useForm, useWatch, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FilePlus2, Send, PlusCircle, Trash2 } from 'lucide-react';
+import { FilePlus2, Send, PlusCircle, Trash2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,17 +24,23 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { DailyBillSchema, type DailyBillInput } from '@/app/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
+import type { Bill } from '@/lib/types';
 
 interface DailyBillFormProps {
-  addBill: (bill: DailyBillInput) => void;
+  onSubmitBill: (bill: DailyBillInput, id?: number) => void;
   nextBillNumber: number;
+  editingBill: Bill | null;
+  onDoneEditing: () => void;
 }
 
 export default function DailyBillForm({
-  addBill,
+  onSubmitBill,
   nextBillNumber,
+  editingBill,
+  onDoneEditing,
 }: DailyBillFormProps) {
   const { toast } = useToast();
+  const isEditing = !!editingBill;
 
   const form = useForm<DailyBillInput>({
     resolver: zodResolver(DailyBillSchema),
@@ -45,6 +52,26 @@ export default function DailyBillForm({
       ],
     },
   });
+
+  useEffect(() => {
+    if (editingBill) {
+      form.reset({
+        items: editingBill.items.map(item => ({
+          name: item.name,
+          quantity: item.quantity,
+          price: item.pricePerKg,
+        })),
+      });
+    } else {
+      form.reset({
+        items: [
+          { name: 'Basa', quantity: undefined, price: 250 },
+          { name: 'Prawns (Small)', quantity: undefined, price: 530 },
+          { name: 'Prawns (Big)', quantity: undefined, price: 580 },
+        ],
+      });
+    }
+  }, [editingBill, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -63,34 +90,44 @@ export default function DailyBillForm({
     ) || 0;
 
   function onSubmit(values: DailyBillInput) {
-    // Filter out items with 0 quantity before submitting
     const submittedValues = {
       ...values,
       items: values.items.filter(item => item.quantity && item.quantity > 0),
     };
 
-    if (submittedValues.items.length === 0) {
-      form.setError('items', { type: 'manual', message: 'Please add at least one item with a quantity.' });
+    if (submittedValues.items.length === 0 && !isEditing) {
+      form.setError('items', {
+        type: 'manual',
+        message: 'Please add at least one item with a quantity.',
+      });
       return;
     }
 
-    addBill(submittedValues);
+    onSubmitBill(submittedValues, editingBill?.id);
+
     toast({
-      title: 'Bill Generated',
-      description: `Bill ${String(nextBillNumber).padStart(
-        4,
-        '0'
-      )} created successfully.`,
+      title: isEditing ? 'Bill Updated' : 'Bill Generated',
+      description: isEditing
+        ? `Bill ${editingBill.billNumber} updated successfully.`
+        : `Bill ${String(nextBillNumber).padStart(
+            4,
+            '0'
+          )} created successfully.`,
     });
-    form.reset({
-        items: [
-            { name: 'Basa', quantity: undefined, price: 250 },
-            { name: 'Prawns (Small)', quantity: undefined, price: 530 },
-            { name: 'Prawns (Big)', quantity: undefined, price: 580 },
-        ]
-    });
+
+    if (isEditing) {
+        onDoneEditing();
+    } else {
+        form.reset({
+            items: [
+                { name: 'Basa', quantity: undefined, price: 250 },
+                { name: 'Prawns (Small)', quantity: undefined, price: 530 },
+                { name: 'Prawns (Big)', quantity: undefined, price: 580 },
+            ]
+        });
+    }
   }
-  
+
   const addNewItem = () => {
     append({ name: '', quantity: undefined, price: undefined });
   };
@@ -100,11 +137,16 @@ export default function DailyBillForm({
       <CardHeader>
         <div className="flex items-center gap-3">
           <FilePlus2 className="w-6 h-6 text-primary" />
-          <CardTitle className="font-headline">Generate Daily Bill</CardTitle>
+          <CardTitle className="font-headline">
+            {isEditing ? 'Edit Bill' : 'Generate Daily Bill'}
+          </CardTitle>
         </div>
         <CardDescription>
-          Fill in the details to create a new bill. Bill No:{' '}
-          {`${String(nextBillNumber).padStart(4, '0')}`}
+          {isEditing
+            ? `Editing Bill No: ${editingBill.billNumber}`
+            : `Fill in the details to create a new bill. Bill No: ${String(
+                nextBillNumber
+              ).padStart(4, '0')}`}
         </CardDescription>
       </CardHeader>
       <Form {...form}>
@@ -114,14 +156,19 @@ export default function DailyBillForm({
               <div className="col-span-12 md:col-span-4">Item Name</div>
               <div className="col-span-6 md:col-span-3">Quantity (kg)</div>
               <div className="col-span-6 md:col-span-3">Price/kg (₹)</div>
-              <div className="col-span-12 md:col-span-2 text-right">Total (₹)</div>
+              <div className="col-span-12 md:col-span-2 text-right">
+                Total (₹)
+              </div>
             </div>
 
             {fields.map((field, index) => {
               const item = watchItems?.[index];
               const total = (item?.quantity || 0) * (item?.price || 0);
               return (
-                <div key={field.id} className="grid grid-cols-12 gap-x-2 gap-y-2 items-start">
+                <div
+                  key={field.id}
+                  className="grid grid-cols-12 gap-x-2 gap-y-2 items-start"
+                >
                   <div className="col-span-12 md:col-span-4">
                     <FormField
                       control={form.control}
@@ -137,29 +184,41 @@ export default function DailyBillForm({
                     />
                   </div>
                   <div className="col-span-6 md:col-span-3">
-                     <FormField
+                    <FormField
                       control={form.control}
                       name={`items.${index}.quantity`}
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input type="number" step="any" placeholder="0.0" {...field} value={field.value ?? ''} />
+                            <Input
+                              type="number"
+                              step="any"
+                              placeholder="0.0"
+                              {...field}
+                              value={field.value ?? ''}
+                            />
                           </FormControl>
-                           <FormMessage />
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                   <div className="col-span-6 md:col-span-3">
-                     <FormField
+                  <div className="col-span-6 md:col-span-3">
+                    <FormField
                       control={form.control}
                       name={`items.${index}.price`}
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input type="number" step="any" placeholder="0.00" {...field} value={field.value ?? ''}/>
+                            <Input
+                              type="number"
+                              step="any"
+                              placeholder="0.00"
+                              {...field}
+                              value={field.value ?? ''}
+                            />
                           </FormControl>
-                           <FormMessage />
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -181,9 +240,11 @@ export default function DailyBillForm({
                 </div>
               );
             })}
-             {form.formState.errors.items?.message && (
-                <p className="text-sm font-medium text-destructive">{form.formState.errors.items.message}</p>
-             )}
+            {form.formState.errors.items?.message && (
+              <p className="text-sm font-medium text-destructive">
+                {form.formState.errors.items.message}
+              </p>
+            )}
 
             <Button
               type="button"
@@ -202,14 +263,33 @@ export default function DailyBillForm({
               <span>₹{grandTotal.toFixed(2)}</span>
             </div>
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex flex-col sm:flex-row gap-2">
+            {isEditing && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={onDoneEditing}
+              >
+                Cancel
+              </Button>
+            )}
             <Button
               type="submit"
               className="w-full"
               disabled={form.formState.isSubmitting || grandTotal <= 0}
             >
-              <Send className="mr-2 h-4 w-4" />
-              Generate Bill
+              {isEditing ? (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Changes
+                </>
+              ) : (
+                <>
+                  <Send className="mr-2 h-4 w-4" />
+                  Generate Bill
+                </>
+              )}
             </Button>
           </CardFooter>
         </form>

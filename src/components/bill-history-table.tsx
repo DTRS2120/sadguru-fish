@@ -21,7 +21,12 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
-import { Download, Calendar as CalendarIcon } from 'lucide-react';
+import {
+  Download,
+  Calendar as CalendarIcon,
+  Trash2,
+  Pencil,
+} from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import {
   Popover,
@@ -30,12 +35,29 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface BillHistoryTableProps {
   bills: Bill[];
+  onEdit: (bill: Bill) => void;
+  onDelete: (billId: number) => void;
 }
 
-export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
+export default function BillHistoryTable({
+  bills,
+  onEdit,
+  onDelete,
+}: BillHistoryTableProps) {
   const [date, setDate] = useState<DateRange | undefined>();
 
   const generateConsolidatedPdf = (
@@ -145,7 +167,7 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
 
       return billDate >= fromDate && billDate <= toDate;
     });
-    
+
     const from = format(date.from, 'yyyy-MM-dd');
     const to = format(date.to, 'yyyy-MM-dd');
 
@@ -201,7 +223,11 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
               />
             </PopoverContent>
           </Popover>
-          <Button onClick={handlePrintByDate} disabled={!date?.from || !date?.to} className="w-full sm:w-auto">
+          <Button
+            onClick={handlePrintByDate}
+            disabled={!date?.from || !date?.to}
+            className="w-full sm:w-auto"
+          >
             <Download className="mr-2 h-4 w-4" />
             Print by Date
           </Button>
@@ -236,7 +262,9 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Item</TableHead>
-                      <TableHead className="text-right">Quantity (kg)</TableHead>
+                      <TableHead className="text-right">
+                        Quantity (kg)
+                      </TableHead>
                       <TableHead className="text-right">Price/kg (₹)</TableHead>
                       <TableHead className="text-right">Total (₹)</TableHead>
                     </TableRow>
@@ -261,8 +289,38 @@ export default function BillHistoryTable({ bills }: BillHistoryTableProps) {
                     )}
                   </TableBody>
                 </Table>
-                <div className="flex justify-end mt-4">
-                  {/* Print single bill functionality can be added back if needed */}
+                <div className="flex justify-end gap-2 mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onEdit(bill)}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" size="sm">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently
+                          delete the bill {bill.billNumber}.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => onDelete(bill.id)}>
+                          Continue
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </div>
             </AccordionContent>
